@@ -1656,14 +1656,13 @@ function setGuideRangeInputs(minId, maxId, range){
 }
 
 // P31の10分平均値を1件につき600秒として積算する（W/㎡ → MJ/㎡）。
-// 欠測時間を補間せず、日付境界は日本時間の午前0時とする。
+// 欠測分は加算せず、取得できた点を連続線で結ぶ。日本時間の午前0時だけ線を分ける。
 function buildDailySolarData(parsed){
     const dayMs = 86400000;
     const jstOffset = 9 * 3600000;
     const result = [];
     let currentDay = null;
     let total = 0;
-    let previousTime = null;
     const seen = new Set();
     const rows = parsed.filter(row=>Number.isFinite(row.xValue)).slice().sort((a,b)=>a.xValue-b.xValue);
     for(const row of rows){
@@ -1674,17 +1673,9 @@ function buildDailySolarData(parsed){
             if(currentDay !== null) result.push({x:day * dayMs - jstOffset, y:null});
             currentDay = day;
             total = 0;
-            previousTime = null;
             result.push({x:day * dayMs - jstOffset, y:0});
         }
-        if(previousTime !== null && row.xValue - previousTime > 10 * 60000){
-            result.push({x:previousTime + 1, y:null});
-        }
-        previousTime = row.xValue;
-        if(row.solar === null || !Number.isFinite(row.solar)){
-            result.push({x:row.xValue, y:null});
-            continue;
-        }
+        if(row.solar === null || !Number.isFinite(row.solar)) continue;
         total += Math.max(0, row.solar) * 600 / 1000000;
         result.push({x:row.xValue, y:total});
     }
@@ -1695,17 +1686,21 @@ function createMainSolarChart(parsed, dailySource, minTime, maxTime){
     const chart = createSingleChart("solarChart", parsed, "solar", "日射強度 (W/㎡)", "日射強度（W/㎡）", minTime, maxTime);
     if(!chart) return null;
     const startDay = Math.floor((minTime.getTime() + 9 * 3600000) / 86400000) * 86400000 - 9 * 3600000;
-    const color = "#D55E00";
+    const color = "#FF0000";
     delete chart.options.scales.yRight;
     chart.options.scales.yDaily = {
         type:"linear",
         position:"right",
         beginAtZero:true,
+        suggestedMax:10,
         grid:{drawOnChartArea:false},
         ticks:{color:color},
         title:{display:true, text:"積算日射量（MJ/㎡）", color:color}
     };
     chart.data.datasets[0].yAxisID = "y";
+    chart.data.datasets[0].borderColor = "#FF8000";
+    chart.data.datasets[0].pointBackgroundColor = "#FF8000";
+    chart.data.datasets[0].backgroundColor = "rgba(255, 128, 0, 0.20)";
     chart.data.datasets.push({
         label:"積算日射量 (MJ/㎡)",
         data:buildDailySolarData(dailySource.filter(row=>row.xValue >= startDay && row.xValue <= maxTime.getTime())),
@@ -1713,14 +1708,18 @@ function createMainSolarChart(parsed, dailySource, minTime, maxTime){
         borderColor:color,
         backgroundColor:color,
         pointBackgroundColor:color,
-        borderWidth:2.5,
+        borderWidth:2,
         pointRadius:0,
         tension:0,
         spanGaps:false,
         fill:false,
         order:-1
     });
-    chart.options.plugins.legend = {onClick(){}};
+    // 描画順（積算線を手前）とは独立して、凡例は日射強度→積算日射量にする。
+    chart.options.plugins.legend = {
+        onClick(){},
+        labels:{sort:(a,b)=>a.datasetIndex - b.datasetIndex}
+    };
     chart.update("none");
     return chart;
 }
