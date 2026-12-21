@@ -1698,9 +1698,10 @@ function createMainSolarChart(parsed, dailySource, minTime, maxTime){
         title:{display:true, text:"積算日射量（MJ/㎡）", color:color}
     };
     chart.data.datasets[0].yAxisID = "y";
-    chart.data.datasets[0].borderColor = "#FF8000";
-    chart.data.datasets[0].pointBackgroundColor = "#FF8000";
-    chart.data.datasets[0].backgroundColor = "rgba(255, 128, 0, 0.20)";
+    chart.data.datasets[0].borderColor = "#FFBF00";
+    chart.data.datasets[0].borderWidth = 1.5;
+    chart.data.datasets[0].pointBackgroundColor = "#FFBF00";
+    chart.data.datasets[0].backgroundColor = "rgba(255, 191, 0, 0.20)";
     chart.data.datasets.push({
         label:"積算日射量 (MJ/㎡)",
         data:buildDailySolarData(dailySource.filter(row=>row.xValue >= startDay && row.xValue <= maxTime.getTime())),
