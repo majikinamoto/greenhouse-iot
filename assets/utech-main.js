@@ -1655,6 +1655,76 @@ function setGuideRangeInputs(minId, maxId, range){
     if(maxInput) maxInput.value = range.max;
 }
 
+// P31の10分平均値を1件につき600秒として積算する（W/㎡ → MJ/㎡）。
+// 欠測時間を補間せず、日付境界は日本時間の午前0時とする。
+function buildDailySolarData(parsed){
+    const dayMs = 86400000;
+    const jstOffset = 9 * 3600000;
+    const result = [];
+    let currentDay = null;
+    let total = 0;
+    let previousTime = null;
+    const seen = new Set();
+    const rows = parsed.filter(row=>Number.isFinite(row.xValue)).slice().sort((a,b)=>a.xValue-b.xValue);
+    for(const row of rows){
+        if(seen.has(row.xValue)) continue;
+        seen.add(row.xValue);
+        const day = Math.floor((row.xValue + jstOffset) / dayMs);
+        if(day !== currentDay){
+            if(currentDay !== null) result.push({x:day * dayMs - jstOffset, y:null});
+            currentDay = day;
+            total = 0;
+            previousTime = null;
+            result.push({x:day * dayMs - jstOffset, y:0});
+        }
+        if(previousTime !== null && row.xValue - previousTime > 10 * 60000){
+            result.push({x:previousTime + 1, y:null});
+        }
+        previousTime = row.xValue;
+        if(row.solar === null || !Number.isFinite(row.solar)){
+            result.push({x:row.xValue, y:null});
+            continue;
+        }
+        total += Math.max(0, row.solar) * 600 / 1000000;
+        result.push({x:row.xValue, y:total});
+    }
+    return result;
+}
+
+function createMainSolarChart(parsed, dailySource, minTime, maxTime){
+    const chart = createSingleChart("solarChart", parsed, "solar", "日射強度 (W/㎡)", "日射強度（W/㎡）", minTime, maxTime);
+    if(!chart) return null;
+    const startDay = Math.floor((minTime.getTime() + 9 * 3600000) / 86400000) * 86400000 - 9 * 3600000;
+    const color = "#D55E00";
+    delete chart.options.scales.yRight;
+    chart.options.scales.yDaily = {
+        type:"linear",
+        position:"right",
+        beginAtZero:true,
+        grid:{drawOnChartArea:false},
+        ticks:{color:color},
+        title:{display:true, text:"積算日射量（MJ/㎡）", color:color}
+    };
+    chart.data.datasets[0].yAxisID = "y";
+    chart.data.datasets.push({
+        label:"積算日射量 (MJ/㎡)",
+        data:buildDailySolarData(dailySource.filter(row=>row.xValue >= startDay && row.xValue <= maxTime.getTime())),
+        yAxisID:"yDaily",
+        borderColor:color,
+        backgroundColor:color,
+        pointBackgroundColor:color,
+        borderWidth:2.5,
+        pointRadius:0,
+        tension:0,
+        spanGaps:false,
+        fill:false,
+        order:-1
+    });
+    chart.options.plugins.legend = {onClick(){}};
+    chart.update("none");
+    return chart;
+}
+
 // === メイン画面：取得・計算・現在値表示・グラフ描画 ===
 async function loadData(){
     clearAllSyncedTooltips();
@@ -1801,8 +1871,12 @@ async function loadData(){
         outsideDiffChart = createOutsideDiffChart("outsideDiffChart", p01, p11, chartMinTime, now);
         mainVaporChart = createVaporChart("mainVaporChart", p01, chartMinTime, now);
 
-        solarChart = createSingleChart("solarChart", p31, "solar", "日射", "日射", chartMinTime, now);
+        solarChart = createMainSolarChart(p31, scoreP31.concat(p31), chartMinTime, now);
         co2Chart = createSingleChart("co2Chart", p21, "co2", "co2", "ppm", chartMinTime, now);
+        if(co2Chart){
+            co2Chart.options.scales.yRight.title.display = false;
+            co2Chart.update("none");
+        }
 
         applyMainChartNoDataStates({
             insideTemperature:tempChartP01,
