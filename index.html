@@ -191,7 +191,7 @@ U-Tech Monitor：メインの計測データ・環境スコア・データ出力
 <div class="status-row-break" aria-hidden="true"></div>
 <div class="status-group status-group-temp-summary ten-day-summary" data-main-info="outsideTenDaySummary">
 <div class="status-group-title">外気（P11）・直近10日</div>
-<div class="status-temp-grid ten-day-temp-grid" id="outsideTempSummaryGrid" aria-label="外気（P11）温度・雨量の直近10日集計"></div>
+<div class="status-temp-grid ten-day-temp-grid" id="outsideTempSummaryGrid" aria-label="外気（P11）温度・雨量・積算日射量（P31）の直近10日集計"></div>
 </div>
 <div class="status-row-break" aria-hidden="true"></div>
 <div class="status-group status-group-mobile-qr" data-main-info="mobileQrCard">
@@ -275,7 +275,7 @@ U-Tech Monitor：メインの計測データ・環境スコア・データ出力
     </div>
 
     <div data-main-graph="solarChart">
-        <h4><span>ハウス内日射量（P31）</span><button class="chart-reset-button" onclick="resetZoom()">ズームリセット</button></h4>
+        <h4><span>ハウス外日射量（P31）</span><button class="chart-reset-button" onclick="resetZoom()">ズームリセット</button></h4>
         <div class="control-group axis-control-group chart-axis-control">
             <span class="axis-label-solar">日射軸：</span><input class="axis-input axis-input-wide" type="number" id="solarMin"> ～
             <input class="axis-input axis-input-wide" type="number" id="solarMax">
@@ -622,7 +622,7 @@ U-Tech Monitor：メインの計測データ・環境スコア・データ出力
             <li>P11：屋外温湿度</li>
             <li>P21：ハウス内CO₂</li>
             <li>P26：屋外CO₂</li>
-            <li>P31：ハウス内日射量</li>
+            <li>P31：ハウス外日射量</li>
             <li>P36：屋外日射量</li>
             <li>P91：電圧</li>
         </ul>

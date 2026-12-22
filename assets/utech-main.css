@@ -680,6 +680,12 @@ body.data-export-active .control-panel {
 }
 
 
+/* 2段の積算日射量ラベルと各日付の値の行位置をそろえる。 */
+#outsideTempSummaryGrid .status-temp-label-grid,
+#outsideTempSummaryGrid .status-temp-data-grid {
+    grid-template-rows:24px repeat(4, 28px) 36px;
+}
+
 .ten-day-temp-grid .status-temp-label-grid {
     position:relative;
     z-index:2;

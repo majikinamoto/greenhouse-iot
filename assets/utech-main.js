@@ -527,7 +527,7 @@ function resetDailyTempStats(){
     initializeTenDaySummaryTables();
     ["house", "outside"].forEach(prefix=>{
         for(let i = 0; i < MAIN_SUMMARY_DAYS; i++){
-            ["Max", "Min", "Avg", "Rain"].forEach(key=>{
+            ["Max", "Min", "Avg", "Rain", "Solar"].forEach(key=>{
                 const value = document.getElementById(prefix + "Day" + i + key);
                 if(value) value.textContent = "-";
             });
@@ -550,7 +550,10 @@ function buildTenDaySummaryCells(prefix, includeRain){
         ["Min", "最低(℃)", " temp-low"],
         ["Avg", "平均(℃)", " average-box"]
     ];
-    if(includeRain) rows.push(["Rain", "雨量(mm)", ""]);
+    if(includeRain){
+        rows.push(["Rain", "雨量(mm)", ""]);
+        rows.push(["Solar", "<span>積算日射量<br>（MJ/㎡）</span>", ""]);
+    }
 
     rows.forEach(row=>{
         const key = row[0];
@@ -673,8 +676,6 @@ function createDailyRainfallMap(rows, mode, coefficient){
 }
 
 function renderTenDayRainfallSummary(dayMap){
-    const label = document.querySelector("#outsideTempSummaryGrid .status-temp-label-grid .status-temp-label:last-child");
-    if(label) label.textContent = "雨量(mm)";
     for(let i = 0; i < MAIN_SUMMARY_DAYS; i++){
         const day = dayMap instanceof Map ? dayMap.get(getTenDayJstDateKey(MAIN_SUMMARY_DAYS - 1 - i)) : null;
         const cell = document.getElementById("outsideDay" + i + "Rain");
@@ -682,6 +683,49 @@ function renderTenDayRainfallSummary(dayMap){
             ? formatDailySummaryRainfallValue(day.hundredths / 100)
             : "-";
     }
+}
+
+// P31はハウス外の10分平均日射強度。欠測分は補わず、グラフと同じ600秒/件で日別積算する。
+function createDailySolarMap(rows){
+    const dayMap = new Map();
+    const seen = new Set();
+    (Array.isArray(rows) ? rows : []).forEach(row=>{
+        const dateKey = getSummaryRowDateKey(row);
+        const raw = row.solar_radiation ?? row.solar;
+        if(!dateKey || raw === null || raw === undefined || raw === "") return;
+        const solar = Number(raw);
+        if(!Number.isFinite(solar) || seen.has(row.recorded_at)) return;
+        seen.add(row.recorded_at);
+        const day = dayMap.get(dateKey) || {total:0, count:0};
+        day.total += Math.max(0, solar) * 600 / 1000000;
+        day.count++;
+        dayMap.set(dateKey, day);
+    });
+    return dayMap;
+}
+
+function renderTenDaySolarSummary(dayMap){
+    for(let i = 0; i < MAIN_SUMMARY_DAYS; i++){
+        const day = dayMap.get(getTenDayJstDateKey(MAIN_SUMMARY_DAYS - 1 - i));
+        const cell = document.getElementById("outsideDay" + i + "Solar");
+        if(cell) cell.textContent = day && day.count ? day.total.toFixed(1) : "-";
+    }
+}
+
+let tenDaySolarRequestSequence = 0;
+
+async function loadTenDaySolarSummary(userId){
+    const requestId = ++tenDaySolarRequestSequence;
+    renderTenDaySolarSummary(new Map());
+    const range = {
+        start:getTenDayJstDateKey(MAIN_SUMMARY_DAYS - 1) + " 00:00:00",
+        end:getTenDayJstNowSqlDateTime()
+    };
+    // 外気・雨量の別user設定に関係なく、日射グラフと同じ現在のuserのP31を使う。
+    const result = await fetchDataSafe(userId, "P31", range);
+    if(requestId !== tenDaySolarRequestSequence || getMainUserIdInputValue() !== userId) return;
+    renderTenDaySolarSummary(createDailySolarMap(result.data));
+    if(result.error) console.error(result.error);
 }
 
 function resetTenDayRainfallSummary(){
@@ -750,6 +794,7 @@ function loadTenDayDailySummaries(userId, outsideSource, rainfallSource){
     initializeTenDaySummaryTables();
     void loadTenDayTemperatureSummaries(userId, outsideSource);
     void loadTenDayRainfallSummary(rainfallSource.userId);
+    void loadTenDaySolarSummary(userId);
 }
 
 // === 飽差の時間帯平均と環境スコア ===
@@ -1278,8 +1323,6 @@ function getRainfallTipCoefficient(){
 function updateRainfallCalculationDisplay(){
     const isTipMode = getRainfallCalculationMode() === "tip";
     document.getElementById("rainfallQuantityTitle").textContent = "雨量（P41）";
-    const summaryLabel = document.querySelector("#outsideTempSummaryGrid .status-temp-label-grid .status-temp-label:last-child");
-    if(summaryLabel) summaryLabel.textContent = "雨量(mm)";
     document.getElementById("rainChart").setAttribute("aria-label", "1時間雨量と日積算雨量");
     const inputs = [
         document.getElementById("rainfallCollectorArea"),
@@ -1347,6 +1390,7 @@ function reloadRainfallData(){
     updateRainfallSourceNote(rainfallSource);
     void loadRainfallData(rainfallSource.userId, isMobileView() ? 48 : 72, requestId);
     void loadTenDayRainfallSummary(rainfallSource.userId);
+    void loadTenDaySolarSummary(userId);
 }
 
 function handleRainfallCalculationModeChange(){
