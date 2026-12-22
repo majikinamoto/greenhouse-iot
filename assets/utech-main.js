@@ -1803,12 +1803,13 @@ async function loadData(){
     document.getElementById("solarNow").innerText = "-";
     document.getElementById("co2Now").innerText = "-";
     resetDailyTempStats();
-    loadTenDayDailySummaries(userId, outsideSource, rainfallSource);
     document.getElementById("vpdEvalAm").innerText = "データなし";
     document.getElementById("vpdEvalPm").innerText = "データなし";
     renderEnvironmentScores([], [], []);
 
     destroyCharts();
+    // destroyChartsが雨量の日別取得を無効化するため、初期化後に10日集計を開始する。
+    loadTenDayDailySummaries(userId, outsideSource, rainfallSource);
 
     try{
 
