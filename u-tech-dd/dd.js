@@ -126,6 +126,9 @@
 
     const crosshair = {
         id: "ddCrosshair",
+        beforeInit(chart) {
+            chart.$pointLabelFormat = (dataset, value) => ({labelText:"", valueText:`${numberFormat.format(value)} ℃·日`});
+        },
         afterDatasetsDraw(chart) {
             const candidates = chart.getActiveElements();
             const active = candidates.find((item) => chart.data.datasets[item.datasetIndex].yAxisID !== "marker") ?? candidates[0];
@@ -161,7 +164,8 @@
 
             if (hasTotal) {
                 const value = dataset.data[active.index];
-                const label = `${numberFormat.format(value)} ℃·日`;
+                const label = window.UTechChartLabelColor.text(chart, dataset, value);
+                ctx.fillStyle = window.UTechChartLabelColor.resolve(dataset);
                 ctx.textBaseline = "bottom";
                 ctx.fillText(label, left + 8, Math.max(top + 16, y - 4));
             }

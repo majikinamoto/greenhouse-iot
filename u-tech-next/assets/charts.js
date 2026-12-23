@@ -96,7 +96,7 @@ window.NextCharts = (() => {
         const point=dataset.data[hour];if(!point || point.y===null)return;
         const mark=chart.getDatasetMeta(index).data[hour];if(!mark || mark.skip || mark.y<area.top || mark.y>area.bottom)return;
         const digits=displayDigits(chart);
-        const value=point.y.toFixed(digits)+' '+chart.$unit,width=ctx.measureText(value).width;
+        const value=window.UTechChartLabelColor.text(chart,dataset,point.y),width=ctx.measureText(value).width;
         const labelX=x+8+width<=area.right?x+8:Math.max(area.left,x-8-width);
         let labelY=Math.max(area.top+8,Math.min(area.bottom-8,mark.y-12));
         // Separate labels when radiation curves meet or nearly overlap.
@@ -104,7 +104,7 @@ window.NextCharts = (() => {
           if(!placed.some(y=>Math.abs(y-labelY)<15))break;
           labelY=labelY-16>=area.top+8?labelY-16:Math.min(area.bottom-8,labelY+16*(attempt+1));
         }
-        placed.push(labelY);ctx.fillText(value,labelX,labelY);
+        placed.push(labelY);ctx.fillStyle=window.UTechChartLabelColor.resolve(dataset);ctx.fillText(value,labelX,labelY);
       });
       ctx.restore();
     },
@@ -123,13 +123,13 @@ window.NextCharts = (() => {
       const readout=document.createElement('p'); readout.className='chart-readout'; readout.textContent='グラフに触れると時刻と値を表示します。';
       card.append(heading,wrapper,readout); container.append(card);
       const data=rows.map((row,i)=>({x:i,y:typeof row[field]==='number' && Number.isFinite(row[field]) ? row[field] : null}));
-      const chart=new Chart(canvas, {type:'line',data:{datasets:[{label,data,borderColor:color,backgroundColor:field==='shortwave_radiation'?'rgba(255,159,64,.15)':color,fill:field==='shortwave_radiation',pointRadius:3,pointHoverRadius:5,pointBackgroundColor:color,borderWidth:2,tension:0,spanGaps:false}]},plugins:[plugin],options:{
+      const chart=new Chart(canvas, {type:'line',data:{datasets:[{label,data,pointLabelColor:field==='shortwave_radiation'?window.UTechChartLabelColor.solar:undefined,borderColor:color,backgroundColor:field==='shortwave_radiation'?'rgba(255,159,64,.15)':color,fill:field==='shortwave_radiation',pointRadius:3,pointHoverRadius:5,pointBackgroundColor:color,borderWidth:2,tension:0,spanGaps:false}]},plugins:[plugin],options:{
         animation:false,responsive:true,maintainAspectRatio:false,parsing:false,
         interaction:{mode:'index',intersect:false},
         plugins:{legend:{display:false},zoom:{limits:{x:{min:0,max:23,minRange:1}},pan:{enabled:false},zoom:{wheel:{enabled:false},pinch:{enabled:!matchMedia('(max-width:600px)').matches},drag:{enabled:!matchMedia('(max-width:600px)').matches,backgroundColor:'rgba(30,120,255,.35)',borderColor:'rgba(30,120,255,.8)',borderWidth:1},mode:'xy',onZoomComplete:({chart:changed})=>{for (const other of charts) {if (other===changed) continue;other.options.scales.x.min=changed.scales.x.min;other.options.scales.x.max=changed.scales.x.max;other.update('none');}sync(null);}}},tooltip:{enabled:false,backgroundColor:'rgba(255,255,255,.95)',borderColor:'#b7cddd',borderWidth:1,titleColor:'#000',bodyColor:'#000',callbacks:{title:items=>items.length?time(items[0].parsed.x)+' JST':'',label:item=>`${label}: ${item.parsed.y.toFixed(2)} ${unit}`}}},
         scales:{x:{type:'linear',min:0,max:23,grid:{drawOnChartArea:false},ticks:{color:'#000',stepSize:3,maxTicksLimit:7,maxRotation:0,callback:time}},y:{ticks:{color:'#000'},title:{display:true,text:unit,color:'#000'}},yRight:{position:'right',grid:{drawOnChartArea:false},ticks:{color:'#000'},afterDataLimits:scale=>{const left=scale.chart.scales.y;scale.min=left.min;scale.max=left.max;}}},
       }});
-      chart.$readout=readout;chart.$unit=unit;chart.$field=field; charts.push(chart);
+      chart.$pointLabelFormat=(dataset,value)=>({labelText:'',valueText:value.toFixed(displayDigits(chart))+' '+chart.$unit});chart.$readout=readout;chart.$unit=unit;chart.$field=field; charts.push(chart);
       const meanReadout=document.createElement('p');meanReadout.className='caption';card.append(meanReadout);chart.$meanReadout=meanReadout;
       chart.$radiation=NextValues.radiation.includes(field);chart.$raw=data.map(point=>point.y);
       if(chart.$radiation) {

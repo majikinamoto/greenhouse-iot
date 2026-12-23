@@ -405,21 +405,7 @@ const pointLabelPlugin = {
 
             if(value === null || value === undefined || isNaN(value)) return;
 
-            const labelMatch = dataset.label.match(/^(.+?)\s*\((.+)\)$/);
-            const labelName = labelMatch ? labelMatch[1] : dataset.label;
-            const axis = chart.scales[dataset.yAxisID || "y"];
-            const axisUnit = axis && axis.options && axis.options.title ? axis.options.title.text : "";
-            const axisUnitMatch = chart.canvas && chart.canvas.id === "rainChart" && typeof axisUnit === "string"
-                ? axisUnit.match(/(\s*\(.+\))$/)
-                : null;
-            const isWindChart = chart.canvas && chart.canvas.id === "windChartP61";
-            const unit = isWindChart ? " (m/s)" : labelMatch ? labelMatch[2] : axisUnitMatch ? axisUnitMatch[1] : axisUnit;
-            const isIntegerValue = unit === "ppm";
-            const displayValue = isWindChart
-                ? Number(value).toFixed(2)
-                : isIntegerValue ? Number(value).toFixed(0) : Number(value).toFixed(1);
-            const labelText = labelName + "_";
-            const valueText = displayValue + unit;
+            const {labelText, valueText} = window.UTechChartLabelColor.format(chart, dataset, value);
 
 ctx.font = "12px sans-serif";
 

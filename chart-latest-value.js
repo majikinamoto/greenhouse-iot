@@ -36,14 +36,6 @@
       other.draw();
     }
   }
-  function timeLabel(chart, point) {
-    if (point.x > 100000000000) return new Intl.DateTimeFormat('ja-JP', {
-      timeZone: 'Asia/Tokyo', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
-    }).format(new Date(point.x));
-    if (chart.data.labels) return String(chart.data.labels[point.index]);
-    if (chart.$hours) return chart.$hours[Math.min(chart.$hours.length - 1, Math.max(0, Math.ceil(point.x) - 1))]?.time || '';
-    return `${String(Math.floor(point.x)).padStart(2, '0')}:00`;
-  }
   Chart.register({
     id: 'utechLatestValue',
     beforeInit(chart) {
@@ -80,9 +72,7 @@
         const dataset = chart.data.datasets[point.datasetIndex];
         const axis = chart.scales[dataset.yAxisID || 'y'];
         const x = chart.scales.x.getPixelForValue(point.x), y = axis.getPixelForValue(point.y);
-        const title = axis.options.title?.text || '';
-        const unit = /[（(].+[）)]/.test(dataset.label || '') ? '' : title;
-        const text = `${dataset.label || ''}: ${Number(point.y.toFixed(2))} ${unit}（${timeLabel(chart, point)}）`;
+        const text = window.UTechChartLabelColor.text(chart, dataset, point.y);
         const width = Math.min(ctx.measureText(text).width + 10, a.right - a.left);
         let ly = Math.max(a.top + 11, Math.min(a.bottom - 11, y - 12));
         const slots = [];
@@ -94,7 +84,7 @@
         ctx.fillStyle = typeof dataset.borderColor === 'string' ? dataset.borderColor : '#333';
         if (y >= a.top && y <= a.bottom) {ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();}
         ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fillRect(lx, ly - 10, width, 20);
-        ctx.fillStyle = '#111'; ctx.fillText(text, lx + 5, ly, width - 10);
+        ctx.fillStyle = window.UTechChartLabelColor.resolve(dataset); ctx.fillText(text, lx + 5, ly, width - 10);
       }
       ctx.restore();
     }

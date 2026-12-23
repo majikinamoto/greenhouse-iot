@@ -8,6 +8,7 @@
 <title>Yui-Tech Monitor</title>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1" crossorigin="anonymous"></script>
+<script src="../chart-label-color.js"></script>
 <script src="../chart-latest-value.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@1.2.1" crossorigin="anonymous"></script>
@@ -2365,7 +2366,6 @@ body.data-export-active .control-panel {
 </style>
 <script src="../chart-point-search.js"></script>
 <script src="../chart-background.js"></script>
-<script src="../chart-label-color.js"></script>
 <script src="../moisture-calculations.js"></script>
 <script src="../temp-hum-axis-settings.js"></script>
 </head>
@@ -4974,20 +4974,7 @@ const pointLabelPlugin = {
 
             if(value === null || value === undefined || isNaN(value)) return;
 
-            const labelMatch = dataset.label.match(/^(.+?)\s*\((.+)\)$/);
-            const labelName = labelMatch ? labelMatch[1] : dataset.label;
-            const axis = chart.scales[dataset.yAxisID || "y"];
-            const axisUnit = axis && axis.options && axis.options.title ? axis.options.title.text : "";
-            const axisUnitMatch = chart.canvas && chart.canvas.id === "rainChart" && typeof axisUnit === "string"
-                ? axisUnit.match(/(\s*\(.+\))$/)
-                : null;
-            const unit = labelMatch ? labelMatch[2] : axisUnitMatch ? axisUnitMatch[1] : axisUnit;
-            const isIntegerValue = unit === "ppm";
-            const displayValue = isIntegerValue
-                ? Number(value).toFixed(0)
-                : Number(value).toFixed(1);
-            const labelText = labelName + "_";
-            const valueText = displayValue + unit;
+            const {labelText, valueText} = window.UTechChartLabelColor.format(chart, dataset, value);
 
 ctx.font = "12px sans-serif";
 
