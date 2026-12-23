@@ -476,7 +476,7 @@ if(y > chartArea.bottom){
 ctx.fillStyle = "rgba(255,255,255,0.85)";
 ctx.fillRect(x, y - height, width, height);
 
-ctx.fillStyle = "#000";
+ctx.fillStyle = window.UTechChartLabelColor.resolve(dataset);
 ctx.font = "12px sans-serif";
 ctx.fillText(labelText, x + 5, y - 5);
 ctx.font = "bold 12px sans-serif";
@@ -1876,6 +1876,7 @@ function createSingleLineChart(canvas, data, style, options, plugins){
             label:style.label,
             data:data,
             borderColor:style.color,
+            pointLabelColor:style.pointLabelColor,
             backgroundColor:style.backgroundColor,
             pointBackgroundColor:style.color,
             pointRadius:0,
@@ -1982,7 +1983,8 @@ function createSingleChart(canvasId, parsed, key, label, unit, minTime, maxTime,
     };
 
     return createSingleLineChart(canvas, chartData, {
-        label:label, color:color, backgroundColor:backgroundColor, fill:fill
+        label:label, color:color, backgroundColor:backgroundColor, fill:fill,
+        pointLabelColor:key === "solar" ? window.UTechChartLabelColor.solar : undefined
     }, {
         ...baseOptions(displayMinTime,maxTime),
         scales:{

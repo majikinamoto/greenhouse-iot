@@ -110,7 +110,7 @@ if(y > chartArea.bottom){
 ctx.fillStyle = "rgba(255,255,255,0.85)";
 ctx.fillRect(x, y - height, width, height);
 
-ctx.fillStyle = "#000";
+ctx.fillStyle = window.UTechChartLabelColor.resolve(dataset);
 ctx.font = "12px sans-serif";
 ctx.fillText(labelText, x + 5, y - 5);
 ctx.font = "bold 12px sans-serif";
