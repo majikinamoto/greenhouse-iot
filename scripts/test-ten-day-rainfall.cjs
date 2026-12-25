@@ -11,7 +11,7 @@ const cells=new Map();
 const pending=[];
 let mode='rainfall',coefficient=.5,user='main',rainUser='rain-source';
 const sandbox={MAIN_SUMMARY_DAYS:10,console,Map,
-    document:{getElementById(id){if(!cells.has(id))cells.set(id,{});return cells.get(id);}},
+    document:{getElementById(id){if(!cells.has(id))cells.set(id,{style:{}});return cells.get(id);}},
     getMainUserIdInputValue:()=>user,
     getOutsideSourceRequest:()=>({userId:user,pointId:'P11'}),
     getRainfallSourceRequest:()=>({userId:rainUser}),
@@ -43,6 +43,9 @@ const rows=[
     assert.equal(cells.get('outsideDay9Rain').textContent,'4','daily rainfall survives chart initialization');
     assert.equal(cells.get('outsideDay8Rain').textContent,'0','zero is a valid measurement');
     assert.equal(cells.get('outsideDay7Rain').textContent,'-','missing remains missing');
+    assert.equal(cells.get('outsideDay9Rain').style.color,'#0000FF');
+    assert.equal(cells.get('outsideDay8Rain').style.color,'#0000FF','valid zero is blue');
+    assert.equal(cells.get('outsideDay7Rain').style.color,'#000');
     mode='tip';
     const tip=c.loadTenDayRainfallSummary(rainUser);
     pending[1].resolve({data:rows});await tip;
@@ -50,5 +53,6 @@ const rows=[
     const stale=c.loadTenDayRainfallSummary(rainUser);
     c.invalidateTenDayRainfallSummary();pending[2].resolve({data:rows});await stale;
     assert.equal(cells.get('outsideDay9Rain').textContent,'-','stale request remains rejected');
+    assert.equal(cells.get('outsideDay9Rain').style.color,'#000','reset restores black');
     console.log('Ten-day rainfall tests passed: loadData initialization order, alternate source, range, rainfall/tip totals, valid zero, missing values and invalidated requests.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

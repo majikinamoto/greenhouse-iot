@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync('assets/utech-main.js','utf8');
 const cells = new Map();
-for(let i=0;i<10;i++) cells.set('outsideDay'+i+'Solar',{textContent:'old'});
+for(let i=0;i<10;i++) cells.set('outsideDay'+i+'Solar',{textContent:'old',style:{}});
 const pending=[];
 let user='grower';
 const context=vm.createContext({
@@ -34,6 +34,9 @@ assert.equal(cells.get('outsideDay9Solar').textContent,'0.2');
 assert.equal(cells.get('outsideDay8Solar').textContent,'0.6');
 assert.equal(cells.get('outsideDay7Solar').textContent,'0.0');
 assert.equal(cells.get('outsideDay6Solar').textContent,'-');
+assert.equal(cells.get('outsideDay9Solar').style.color,'#FF0000');
+assert.equal(cells.get('outsideDay7Solar').style.color,'#FF0000','valid zero is red');
+assert.equal(cells.get('outsideDay6Solar').style.color,'#000');
 vm.runInContext(source.slice(source.indexOf('function buildTenDaySummaryCells('),source.indexOf('function initializeTenDaySummaryTables(')),context);
 for(const prefix of ['outside','house']){
     const grid={querySelector:()=>null,innerHTML:''};

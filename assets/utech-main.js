@@ -529,7 +529,10 @@ function resetDailyTempStats(){
         for(let i = 0; i < MAIN_SUMMARY_DAYS; i++){
             ["Max", "Min", "Avg", "Rain", "Solar"].forEach(key=>{
                 const value = document.getElementById(prefix + "Day" + i + key);
-                if(value) value.textContent = "-";
+                if(value){
+                    value.textContent = "-";
+                    if(key === "Rain" || key === "Solar") value.style.color = "#000";
+                }
             });
         }
     });
@@ -679,9 +682,10 @@ function renderTenDayRainfallSummary(dayMap){
     for(let i = 0; i < MAIN_SUMMARY_DAYS; i++){
         const day = dayMap instanceof Map ? dayMap.get(getTenDayJstDateKey(MAIN_SUMMARY_DAYS - 1 - i)) : null;
         const cell = document.getElementById("outsideDay" + i + "Rain");
-        if(cell) cell.textContent = day && day.count
-            ? formatDailySummaryRainfallValue(day.hundredths / 100)
-            : "-";
+        if(cell){
+            cell.textContent = day && day.count ? formatDailySummaryRainfallValue(day.hundredths / 100) : "-";
+            cell.style.color = cell.textContent === "-" ? "#000" : "#0000FF";
+        }
     }
 }
 
@@ -708,7 +712,10 @@ function renderTenDaySolarSummary(dayMap){
     for(let i = 0; i < MAIN_SUMMARY_DAYS; i++){
         const day = dayMap.get(getTenDayJstDateKey(MAIN_SUMMARY_DAYS - 1 - i));
         const cell = document.getElementById("outsideDay" + i + "Solar");
-        if(cell) cell.textContent = day && day.count ? day.total.toFixed(1) : "-";
+        if(cell){
+            cell.textContent = day && day.count ? day.total.toFixed(1) : "-";
+            cell.style.color = cell.textContent === "-" ? "#000" : "#FF0000";
+        }
     }
 }
 
